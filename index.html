@@ -102,7 +102,7 @@ function applyUser(){
   if(U&&!U.admin){S.branch=U.branch;if(S.mode!=="b"&&S.mode!=="r")S.mode="b"}
   $("#branch").value=S.branch;
 }
-const SB_URL="https://hrjgzrjdbhhdzzjxmycm.supabase.co",SB_KEY="sb_publishable_qIfP3It5aqhiCVtlfKN6tA_itIYsq_8",DOM="orders.app";
+const SB_URL="https://jshrxaluhxtawlyuctkc.supabase.co",SB_KEY="sb_publishable_yb1SQ8weDHqCYbaJWSIBUw_lzdVStaw",DOM="orders.app";
 const SB=supabase.createClient(SB_URL,SB_KEY);
 const DL={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
 function watch(fn,err){let dead=false,t;const run=()=>fn().catch(e=>{if(!dead&&err)err(e)});run();
