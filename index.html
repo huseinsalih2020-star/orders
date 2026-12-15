@@ -90,7 +90,7 @@ function listen(){
     s.docs.forEach(d=>{const x=d.data();const cur=O[d.id];if(!cur||!timers["x"+d.id])O[d.id]=JSON.parse(JSON.stringify(x))});
     $("#conn").textContent="● متصل";$("#conn").className="pill ok";
     if(!document.activeElement||document.activeElement.tagName!=="INPUT")render(true);else patch();
-  },e=>{$("#conn").textContent="غير متصل";$("#conn").className="pill no"});
+  },e=>{console.error(e);$("#conn").textContent="غير متصل: "+((e&&(e.message||e.code))||"");$("#conn").className="pill no"});
   if(!unsubR)unsubR=db.collection("res").onSnapshot(s=>{Object.keys(R).forEach(k=>delete R[k]);s.docs.forEach(d=>R[d.id]=d.data());if(S.mode==="r"&&!(document.activeElement&&document.activeElement.tagName==="INPUT"))render(true)});
 }
 function patch(){document.querySelectorAll("[data-i]").forEach(el=>{if(el===document.activeElement)return;const d=doc(S.dept,S.branch).items[el.dataset.i];const v=(d&&d[{q:0,n:1,s:2}[el.dataset.f]])||"";if(el.value!==v)el.value=v})}
