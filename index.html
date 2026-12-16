@@ -41,7 +41,6 @@ th:first-child{background:var(--ac2)}td.t{font-weight:700;color:var(--ac)}td sma
 .nt{width:100%;margin-top:4px;font-size:13px;padding:4px 8px}
 .gh{width:100%;background:var(--ac2);color:var(--ac);border:0;border-radius:10px;padding:9px 12px;margin:6px 0;font:inherit;font-weight:700;display:flex;justify-content:space-between;cursor:pointer}.gb.c{display:none}.sq .gb.c{display:block}
 #chips{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);display:none;gap:6px;padding:8px;background:var(--card);border-top:1px solid var(--bd);z-index:8;justify-content:center;flex-wrap:wrap}#chips .btn{padding:8px 14px}
-#rv{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15;display:flex;align-items:flex-end;justify-content:center}#rv .card{width:100%;max-width:560px;max-height:85vh;overflow:auto;margin:0;border-radius:16px 16px 0 0}
 header{padding-inline:max(14px,calc((100% - 620px)/2))}
 body.wide header{padding-inline:max(14px,calc((100% - 1180px)/2))}body.wide main{max-width:1180px}
 #chips{max-width:620px;margin:auto;border-radius:14px 14px 0 0}
@@ -99,17 +98,17 @@ async function flush(i,n=0){clearTimeout(timers[i]);if(!PEND.has(i))return;if(!O
   try{
     if(await db.doc(path).save(payload,b)){
       BASE[i]={exists:true,rev:payload.rev,items:JSON.parse(JSON.stringify(mine.items||{})),sent:!!mine.sent};mine.rev=payload.rev;
-      $("#conn").textContent="✓ محفوظ";$("#conn").className="pill ok";return}
+      $("#conn").textContent="✓ وصل للمصنع";$("#conn").className="pill ok";return}
     if(n>=3){PEND.set(i,1);$("#conn").textContent="تعارض متكرر، أعد المحاولة";$("#conn").className="pill no";return}
     const th=(await db.doc(path).get())||{items:{},sent:false,rev:null},mg=mergeOrd(b,mine,th);
-    O[i]={...mine,items:mg.items,sent:mine.sent!==b.sent?mine.sent:!!th.sent};
+    O[i]={...mine,items:mg.items,sent:Object.keys(mg.items).length>0};
     BASE[i]={exists:true,rev:th.rev==null?null:th.rev,items:JSON.parse(JSON.stringify(th.items||{})),sent:!!th.sent};
     toast(mg.conf?"⚠ عدّل جهاز آخر نفس الطلب، تعارض في "+mg.conf+" صنف (احتُفظ بتعديلك)":"تم دمج تعديل من جهاز آخر");
     PEND.set(i,1);if(busy())patch();else render();
     await flush(i,n+1);
   }catch(e){PEND.set(i,1);$("#conn").textContent="تعذّر الحفظ، سنعيد المحاولة";$("#conn").className="pill no";timers[i]=setTimeout(()=>flush(i),5000)}}
 async function backup(){try{const rows=await fetchAll(()=>SB.from("docs").select("path,coll,data,updated_at"));await DL.save({filename:"backup_"+iso(new Date())+".json",data:JSON.stringify({exported:new Date().toISOString(),rows},null,1)});toast("تم تنزيل النسخة ("+rows.length+" مستند)")}catch(e){toast("تعذّر إنشاء النسخة")}}
-function save(k,b){const i=oid(S.date,k,b);PEND.set(i,1);clearTimeout(timers[i]);timers[i]=setTimeout(()=>flush(i),1200);$("#conn").textContent="… جارٍ الحفظ";$("#conn").className="pill"}
+function save(k,b){const i=oid(S.date,k,b);const x=O[i];if(x){x.sent=Object.keys(x.items||{}).length>0;x.at=Date.now()}PEND.set(i,1);clearTimeout(timers[i]);timers[i]=setTimeout(()=>flush(i),1200);$("#conn").textContent="… جارٍ الحفظ";$("#conn").className="pill"}
 function flushAll(){[...PEND.keys()].forEach(flush)}
 document.addEventListener("focusout",flushAll);document.addEventListener("visibilitychange",()=>{if(document.hidden)flushAll()});window.addEventListener("pagehide",flushAll);
 function listen(){
@@ -213,15 +212,6 @@ document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classLis
 document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.classList||!a.classList.contains("q"))$("#chips").style.display="none"},200));
 $("#chips").addEventListener("mousedown",e=>e.preventDefault());
 document.addEventListener("change",e=>{const el=e.target;if(el.dataset&&el.dataset.f==="q"&&odd(el.dataset.i,num(el.value)))toast("⚠ الكمية أكبر من المعتاد (المتوسط "+fmt(hs(S.dept,el.dataset.i).avg)+")")});
-function review(){
-  const x=doc(S.dept,S.branch),L=CAT[S.dept].filter(it=>x.items[it.id]&&num(x.items[it.id][0])>0);
-  if(!L.length){toast("لم تُدخل أي كمية");return}
-  const m=document.createElement("div");m.id="rv";
-  m.innerHTML=`<div class="card"><b>مراجعة الطلب قبل الإرسال</b> <span class="mu">(${L.length} صنف)</span>${L.map(it=>{const e=x.items[it.id],n=[e[2],e[1]].filter(Boolean).join(" · ");return `<div class="item"><span>${esc(it.n)}${n?`<small class="hs">${esc(n)}</small>`:""}${odd(it.id,num(e[0]))?`<small class="wn">⚠ أكبر من المعتاد</small>`:""}</span><input class="rq" style="width:72px;text-align:center" inputmode="decimal" data-i="${esc(it.id)}" data-f="q" value="${esc(e[0])}"></div>`}).join("")}<div class="row" style="margin-top:10px"><button class="btn" id="rvok">تأكيد وإرسال ✓</button><button class="btn g" id="rvno">رجوع</button></div></div>`;
-  document.body.appendChild(m);
-}
-function rvClose(){const m=$("#rv");if(m)m.remove();render()}
-function rvOk(){const x=doc(S.dept,S.branch);x.sent=true;x.at=Date.now();save(S.dept,S.branch);rvClose();toast("تم الإرسال للمصنع ✓")}
 function vb(){
   loadHist();
   const k=S.dept,d=CAT[k],x=doc(k,S.branch),sh=k===0;
@@ -240,12 +230,12 @@ function vb(){
     body=ents.map(([w,a])=>{const key=k+"_"+w,od=a.filter(r=>num(r.e[0])>0).length,op=S.g[key]===undefined?od>0:S.g[key];return `<button class="gh" data-g="${esc(key)}"><span>${esc(w)}</span><span class="pill">${od}/${a.length}</span></button><div class="gb ${op?"":"c"}">${a.map(row).join("")}</div>`}).join("");
   }
   const tp=tpls();
-  return `<div class="stat"><div><b>${n}</b>أصناف مطلوبة</div><div><b>${fmt(tot)}</b>إجمالي الكميات</div><div><b>${x.sent?"✓ أُرسل":"مسودة"}</b>الحالة</div></div>
+  return `<div class="stat"><div><b>${n}</b>أصناف مطلوبة</div><div><b>${fmt(tot)}</b>إجمالي الكميات</div><div><b>${x.sent?"✓ وصل للمصنع":"لا طلب"}</b>الحالة</div></div>
   <div class="row" style="margin-bottom:8px"><input id="qs" placeholder="🔍 بحث عن صنف" style="flex:1;min-width:120px"><button class="tab ${S.only?"on":""}" id="only">المطلوبة فقط</button></div>
   <div class="card">${body||'<p class="mu">لا توجد أصناف مطلوبة بعد</p>'}</div>
   <datalist id="nl">${QN.map(q=>`<option value="${q}">`).join("")}</datalist>
   <div class="card"><b>القوالب</b> <span class="mu">(محفوظة على هذا الجهاز)</span><div class="row" style="margin:8px 0"><select id="tp"><option value="">اختر قالبًا…</option>${Object.keys(tp).map(q=>`<option>${esc(q)}</option>`).join("")}</select><button class="btn g" id="tpuse">استدعاء</button><button class="btn g" id="tpdel">حذف</button></div><div class="row"><input id="tn" placeholder="اسم القالب (مثال: طلب الخميس)" style="flex:1"><button class="btn g" id="tpsave">حفظ الطلب كقالب</button></div></div>
-  <div class="row"><button class="btn" id="send">${x.sent?"مراجعة وإعادة إرسال":"مراجعة وإرسال ✓"}</button><button class="btn g" id="cpy">📋 نسخ من أمس</button><button class="btn g" id="clr">تفريغ القسم</button></div><p class="mu">الحفظ تلقائي. الإرسال يعرض مراجعة نهائية أولًا.</p>`;
+  <div class="row"><button class="btn g" id="cpy">📋 نسخ من أمس</button><button class="btn g" id="clr">تفريغ القسم</button></div><p class="mu">الطلب يصل للمصنع تلقائيًا أثناء الكتابة، ولا يحتاج إرسال.</p>`;
 }
 function vf(){
   const d=CAT[S.dept],szT={};
@@ -253,9 +243,9 @@ function vf(){
   let rows="",gt=0;
   d.forEach(it=>{const i=it.id;let t=0;const cells=BR.map((_,b)=>{const x=O[oid(S.date,S.dept,b)],e=x&&x.items[i];if(!e)return "<td></td>";const q=num(e[0]);t+=q;if(e[2]&&q)szT[e[2]]=(szT[e[2]]||0)+q;const n=[e[2],e[1]].filter(Boolean).join(" · ");return `<td>${e[0]?esc(e[0]):""}${n?`<small>${esc(n)}</small>`:""}</td>`}).join("");if(t>0||BR.some((_,b)=>{const x=O[oid(S.date,S.dept,b)];return x&&x.items[i]&&x.items[i][0]})){gt+=t;rows+=`<tr><td>${esc(it.n)}</td>${cells}<td class="t">${fmt(t)}</td></tr>`}});
   const done=sent.filter(Boolean).length;
-  return `<div class="stat"><div><b>${done}/${BR.length}</b>فروع أرسلت</div><div><b>${fmt(gt)}</b>إجمالي القسم</div></div>
+  return `<div class="stat"><div><b>${done}/${BR.length}</b>فروع لديها طلب</div><div><b>${fmt(gt)}</b>إجمالي القسم</div></div>
   ${Object.keys(szT).length?`<div class="stat">${Object.entries(szT).map(([z,q])=>`<div><b>${fmt(q)}</b>صواني ${esc(z)}</div>`).join("")}</div>`:""}
-  <div class="row" style="margin-bottom:8px">${BR.map((b,i)=>`<span class="pill ${sent[i]?"ok":"no"}">${esc(b)} ${sent[i]?"✓":"لم يرسل"}</span>`).join("")}</div>
+  <div class="row" style="margin-bottom:8px">${BR.map((b,i)=>`<span class="pill ${sent[i]?"ok":"no"}">${esc(b)} ${sent[i]?"✓":"لا طلب"}</span>`).join("")}</div>
   ${rows?`<div class="sc"><table><thead><tr><th>الصنف</th>${BR.map(b=>`<th>${esc(b)}</th>`).join("")}<th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="mu">لا توجد طلبات لهذا القسم في هذا اليوم بعد.</p>`}
   <div class="row" style="margin-top:10px"><button class="btn" id="csv">📗 تصدير Excel للقسم</button><button class="btn g" id="csvall">📗 تصدير Excel لكل الأقسام</button></div>`;
 }
@@ -337,8 +327,6 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("button,[data-rx]");if(!t)return;
   if(t.dataset.m){S.mode=t.dataset.m;if(S.mode==="p")listenP();render()}
   else if(t.dataset.d){S.dept=+t.dataset.d;render()}
-  else if(t.id==="send")review();
-  else if(t.id==="rvok")rvOk();else if(t.id==="rvno")rvClose();
   else if(t.dataset.g!==undefined)toggleG(t);else if(t.id==="only"){S.only=!S.only;render()}
   else if(t.dataset.fill!==undefined)fill(t);else if(t.dataset.chip!==undefined)chip(t);
   else if(t.id==="tpsave")tpSave();else if(t.id==="tpuse")tpUse();else if(t.id==="tpdel")tpDel();
