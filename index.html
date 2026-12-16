@@ -301,32 +301,50 @@ function csvOf(ks){
   ks.forEach(k=>CAT[k].forEach(it=>{let t=0;const c=BR.map((_,b)=>{const x=O[oid(S.date,k,b)],e=x&&x.items[it.id];if(!e||!e[0])return "";t+=num(e[0]);const n=[e[2],e[1]].filter(Boolean).join(" · ");return n?e[0]+" ("+n+")":e[0]});if(t>0)L.push([D[k].n,it.n,...c,fmt(t)])}));
   return "\ufeff"+L.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n");
 }
-function xlsxOf(ks){
-  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+async function xlsxOf(ks){
+  const ltr=t=>String(t).replace(/(\d)\s*([×_x*])\s*(\d)/g,"$1\u200E$2\u200E$3");
+  const dmy=S.date.split("-").reverse().join("/");
+  const wb=new ExcelJS.Workbook();wb.creator="تجميعة الأوردرات";wb.created=new Date();
+  const ln={style:"thin",color:{argb:"FF8E9AAF"}},B={top:ln,left:ln,bottom:ln,right:ln};
+  const fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}});
   ks.forEach(k=>{
-    const A=[["الصنف",...BR,"الإجمالي","ملاحظات"]];
-    CAT[k].forEach(it=>{let t=0;const nt=[];
-      const c=BR.map((b,bi)=>{const x=O[oid(S.date,k,bi)],e=x&&x.items[it.id];if(!e||!e[0])return "";const q=num(e[0]);t+=q;const n=[e[2],e[1]].filter(Boolean).join(" · ");if(n)nt.push(b+": "+n);return /^\s*\d+(\.\d+)?\s*$/.test(e[0])?q:e[0]});
-      if(t>0)A.push([it.n,...c,t,nt.join(" | ")])});
-    if(A.length<2)return;
-    const r=A.length,ws=XLSX.utils.aoa_to_sheet(A);
-    XLSX.utils.sheet_add_aoa(ws,[["الإجمالي"]],{origin:{r:r,c:0}});
-    for(let i=1;i<=BR.length+1;i++){let v=0;for(let j=1;j<r;j++)if(typeof A[j][i]==="number")v+=A[j][i];const a=XLSX.utils.encode_col(i);ws[a+(r+1)]={t:"n",f:`SUM(${a}2:${a}${r})`,v}}
-    ws["!ref"]=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:BR.length+2}});
-    ws["!cols"]=[{wch:30},...BR.map(()=>({wch:11})),{wch:11},{wch:40}];
-    XLSX.utils.book_append_sheet(wb,ws,D[k].n.slice(0,31));
+    const rows=[];
+    CAT[k].forEach(it=>{let t=0;const gp={};
+      const c=BR.map((b,bi)=>{const x=O[oid(S.date,k,bi)],e=x&&x.items[it.id];if(!e||!e[0])return null;const q=num(e[0]);t+=q;const n=[e[2],e[1]].filter(Boolean).join(" · ");if(n)(gp[n]=gp[n]||[]).push(b);return /^\s*\d+(\.\d+)?\s*$/.test(e[0])?q:e[0]});
+      if(t>0)rows.push({n:ltr(it.n),c,t,note:Object.entries(gp).map(([n,bs])=>ltr(n)+": "+bs.join("، ")).join("\n"),g:it.g||""})});
+    if(!rows.length)return;
+    const nb=BR.length,nc=nb+3;
+    const ws=wb.addWorksheet(D[k].n.slice(0,31),{views:[{rightToLeft:true,state:"frozen",xSplit:1,ySplit:2}]});
+    ws.getColumn(1).width=30;for(let i=2;i<=nb+1;i++)ws.getColumn(i).width=9;ws.getColumn(nb+2).width=10;ws.getColumn(nc).width=36;
+    ws.mergeCells(1,1,1,nc);
+    const t1=ws.getCell(1,1);t1.value=D[k].n+" — تجميع الطلبات — \u2066"+dmy+"\u2069";t1.font={bold:true,size:14,color:{argb:"FF1F3A6E"}};t1.alignment={horizontal:"center",vertical:"middle"};ws.getRow(1).height=28;
+    const h=ws.getRow(2);h.values=["الصنف",...BR,"الإجمالي","ملاحظات"];h.height=32;
+    h.eachCell(c=>{c.font={bold:true,size:11,color:{argb:"FFFFFFFF"}};c.fill=fill("FF1F3A6E");c.alignment={horizontal:"center",vertical:"middle",wrapText:true};c.border=B});
+    let pg=null,zebra=0;
+    rows.forEach(r=>{
+      if(r.g&&r.g!==pg){const gr=ws.addRow([r.g]);ws.mergeCells(gr.number,1,gr.number,nc);const gc=gr.getCell(1);gc.font={bold:true,color:{argb:"FF8A4B00"}};gc.fill=fill("FFFFE9CC");gc.alignment={horizontal:"right",vertical:"middle"};gc.border=B;zebra=0}
+      pg=r.g;
+      const row=ws.addRow([r.n,...r.c,r.t,r.note]);
+      row.eachCell({includeEmpty:true},(c,ci)=>{c.border=B;c.font={size:11};c.alignment={vertical:"middle",horizontal:(ci===1||ci===nc)?"right":"center",wrapText:true};if(zebra%2)c.fill=fill("FFF3F6FB")});
+      row.getCell(nb+2).font={bold:true,size:11};zebra++;
+    });
+    const last=ws.rowCount,tr=ws.addRow(["الإجمالي"]);
+    for(let ci=2;ci<=nb+2;ci++){const L=ws.getColumn(ci).letter;let v=0;rows.forEach(r=>{const x=ci<=nb+1?r.c[ci-2]:r.t;if(typeof x==="number")v+=x});tr.getCell(ci).value={formula:"SUM("+L+"3:"+L+last+")",result:v}}
+    for(let ci=1;ci<=nc;ci++){const c=tr.getCell(ci);c.font={bold:true,size:12};c.border=B;c.fill=fill("FFFFD9A8");c.alignment={horizontal:ci===1?"right":"center",vertical:"middle"}}
+    ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,
+      margins:{left:0.4,right:0.4,top:0.6,bottom:0.7,header:0.3,footer:0.3},printTitlesRow:"2:2",printArea:"A1:"+ws.getColumn(nc).letter+tr.number};
+    ws.headerFooter={oddFooter:"&Lتجميعة الأوردرات&C&P / &N&R"+dmy};
   });
-  if(!wb.SheetNames.length)return null;
-  return XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  if(!wb.worksheets.length)return null;
+  return await wb.xlsx.writeBuffer();
 }
-function loadXlsx(){const U=["vendor/xlsx-0.18.5.full.min.js","https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"];
-  return U.reduce((p,u)=>p.catch(()=>new Promise((ok,no)=>{const x=document.createElement("script");x.src=u;x.integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";x.crossOrigin="anonymous";x.onload=()=>typeof XLSX!=="undefined"?ok():no();x.onerror=no;document.head.appendChild(x)})),Promise.reject())}
+function loadXlsx(){const U=["vendor/exceljs-4.4.0.min.js","https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js","https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"];
+  return U.reduce((p,u)=>p.catch(()=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.integrity="sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz";e.crossOrigin="anonymous";e.onload=()=>typeof ExcelJS!=="undefined"?ok():no();e.onerror=no;document.head.appendChild(e)})),Promise.reject())}
 async function dl(ks,name){
-  if(typeof XLSX==="undefined"){try{await loadXlsx()}catch(e){toast("تعذّر تحميل مكتبة Excel");return}}
-  try{const d=DL;if(!d){toast("التصدير غير متاح هنا");return}
-    const b=xlsxOf(ks);if(!b){toast("لا توجد طلبات للتصدير");return}
-    await d.save({filename:name+"_"+S.date+".xlsx",data:b});
-  }catch(e){if(!e||e.code!=="declined")toast("لم يتم الحفظ")}}
+  if(typeof ExcelJS==="undefined"){try{await loadXlsx()}catch(e){toast("تعذّر تحميل مكتبة Excel");return}}
+  try{const b=await xlsxOf(ks);if(!b){toast("لا توجد طلبات للتصدير");return}
+    await DL.save({filename:name+"_"+S.date+".xlsx",data:b});
+  }catch(e){console.error(e);toast("لم يتم الحفظ")}}
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button,[data-rx]");if(!t)return;
   if(t.dataset.m){S.mode=t.dataset.m;if(S.mode==="p")listenP();render()}
