@@ -1,2 +1,8 @@
-# orders
-ordershub
+# تجميعة الأوردرات
+
+تطبيق ويب لتجميع طلبات الفروع اليومية (Supabase + GitHub Pages).
+
+- `index.html` الصفحة الأساسية، و`css/app.css` التنسيق.
+- `js/` الكود مقسّم بترتيب التحميل: log (سجل الأخطاء) ثم data (الأصناف) ثم core وsync وauth وdb وsession وui وentry وviews وexport وevents وmain.
+- `vendor/` مكتبات مستضافة محليًا ببصمات تحقق. بعد تحديث أي مكتبة: `python3 tools/update-sri.py <رقم_النسخة>`.
+- الاستعلامات والإعدادات الخاصة بقاعدة البيانات في ملفات SQL (خارج المستودع، لأنها تحتوي كلمات سر).
