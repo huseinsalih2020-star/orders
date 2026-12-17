@@ -34,7 +34,7 @@ document.addEventListener("input",e=>{
   if(el.id==="qs"){const v=el.value.trim();const cd=document.querySelector("#view .card");if(cd)cd.classList.toggle("sq",!!v);document.querySelectorAll(".card .item").forEach(r=>{const n=r.firstElementChild&&r.firstElementChild.childNodes[0];r.style.display=!v||(n&&n.textContent.includes(v))?"":"none"});return}
   if(i===undefined)return;
   const x=doc(S.dept,S.branch),c=x.items[i]||(x.items[i]=["","",""]),f=el.dataset.f;if(f==="q"){const raw=el.value,v=nq(raw);if(v!==raw){el.value=v;if(/[^\d٠-٩۰-۹.,٫،\s]/.test(raw))toast("الكمية أرقام فقط، اكتب المقاس أو التفاصيل في خانة الملاحظة")}}c[f==="q"?0:f==="n"?1:2]=el.value;
-  if(f==="q"&&el.value&&!c[2]&&S.dept===0){const it=CAT[0].find(z=>z.id===i);if(it&&it.sz){c[2]=it.sz;const sl=el.closest(".item").querySelector("select");if(sl)sl.value=it.sz}}
+  if(f==="q"&&el.value&&!c[2]&&S.dept===0){const it=CAT[0].find(z=>z.id===i);if(it&&it.sz&&!isPiece(0,it.n)){c[2]=it.sz;const sl=el.closest(".item").querySelector("select");if(sl)sl.value=it.sz}}
   if(!c[0]&&!c[1]&&!c[2])delete x.items[i];
   const k=oid(S.date,S.dept,S.branch);timers["x"+k]=1;clearTimeout(inpT);inpT=setTimeout(()=>delete timers["x"+k],2500);
   save(S.dept,S.branch);
