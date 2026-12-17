@@ -9,29 +9,34 @@ async function xlsxOf(ks,withRes){
   const setup=(ws,nc,last)=>{ws.pageSetup={paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:0.4,right:0.4,top:0.6,bottom:0.7,header:0.3,footer:0.3},printTitlesRow:"2:2",printArea:"A1:"+ws.getColumn(nc).letter+last};ws.headerFooter={oddFooter:"&Lتجميعة الأوردرات&C&P / &N&R"+dmy}};
   const notes=[],nm=new Map();
   ks.forEach(k=>{
-    const rows=[];let dn=false;
-    CAT[k].forEach(it=>{let t=0;
-      const c=BA.map(bi=>{const b=BR[bi],x=O[oid(S.date,k,bi)],e=x&&x.items[it.id];if(!e||!e[0])return null;const q=num(e[0]);t+=q;
-        const n=[e[2],e[1]].filter(Boolean).join(" · ");
-        if(n){dn=true;const key=k+"|"+it.id+"|"+n;let r=nm.get(key);if(!r){r={dept:D[k].n,item:ltr(it.n),note:ltr(n),bs:[]};nm.set(key,r);notes.push(r)}r.bs.push(b+" ("+fmt(q)+")")}
-        return /^\s*\d+(\.\d+)?\s*$/.test(e[0])?q:e[0]});
-      if(t>0)rows.push({n:ltr(it.n),c,t,g:it.g||""})});
+    const rows=[];let dn=false;const sz=k===0;
+    CAT[k].forEach(it=>{
+      const ents=BA.map(bi=>{const x=O[oid(S.date,k,bi)],e=x&&x.items[it.id];return e&&e[0]?e:null});
+      const rk=s=>s===""?100:(SZ.indexOf(s)<0?99:SZ.indexOf(s)),so=(a,b)=>rk(a)-rk(b)||a.localeCompare(b);
+      const gs=sz?[...new Set(ents.filter(Boolean).map(e=>e[2]||""))].sort(so):[null];
+      gs.forEach(gz=>{let t=0;
+        const c=BA.map((bi,j)=>{const e=ents[j];if(!e||(sz&&(e[2]||"")!==gz))return null;const q=num(e[0]);t+=q;
+          const n=sz?(e[1]||""):[e[2],e[1]].filter(Boolean).join(" · ");
+          if(n){dn=true;const key=k+"|"+it.id+"|"+(gz||"")+"|"+n;let r=nm.get(key);if(!r){r={dept:D[k].n,item:ltr(it.n)+(sz&&gz?" ("+ltr(gz)+")":""),note:ltr(n),bs:[]};nm.set(key,r);notes.push(r)}r.bs.push(BR[bi]+" ("+fmt(q)+")")}
+          return /^\s*\d+(\.\d+)?\s*$/.test(e[0])?q:e[0]});
+        if(t>0)rows.push({n:ltr(it.n),sz:gz?ltr(gz):"—",c,t,g:it.g||""})});
+    });
     if(!rows.length)return;
-    const nb=BA.length,nc=nb+2;
+    const nb=BA.length,off=sz?3:2,nc=nb+off;
     const ws=wb.addWorksheet(D[k].n.slice(0,31),{views:[{rightToLeft:true,state:"frozen",xSplit:1,ySplit:2}]});
-    ws.getColumn(1).width=26;for(let i=2;i<=nb+1;i++)ws.getColumn(i).width=7.5;ws.getColumn(nc).width=9;
+    ws.getColumn(1).width=26;if(sz)ws.getColumn(2).width=10;for(let i=off;i<=nc-1;i++)ws.getColumn(i).width=7.5;ws.getColumn(nc).width=9;
     title(ws,nc,D[k].n+" — تجميع الطلبات — \u2066"+dmy+"\u2069");
-    head(ws,2,["الصنف",...BA.map(i=>BR[i]),"الإجمالي"]);
+    head(ws,2,["الصنف",...(sz?["المقاس"]:[]),...BA.map(i=>BR[i]),"الإجمالي"]);
     let pg=null,zebra=0;
     rows.forEach(r=>{
       if(r.g&&r.g!==pg){const gr=ws.addRow([r.g]);ws.mergeCells(gr.number,1,gr.number,nc);const gc=gr.getCell(1);gc.font={bold:true,color:{argb:"FF8A4B00"}};gc.fill=fill("FFFFE9CC");gc.alignment={horizontal:"right",vertical:"middle"};gc.border=B;zebra=0}
       pg=r.g;
-      const row=ws.addRow([r.n,...r.c,r.t]);
+      const row=ws.addRow([r.n,...(sz?[r.sz]:[]),...r.c,r.t]);
       row.eachCell({includeEmpty:true},(c,ci)=>{c.border=B;c.font={size:11};c.alignment={vertical:"middle",horizontal:ci===1?"right":"center",wrapText:true};if(zebra%2)c.fill=fill("FFF3F6FB")});
       row.getCell(nc).font={bold:true,size:11};zebra++;
     });
     const last=ws.rowCount,tr=ws.addRow(["الإجمالي"]);
-    for(let ci=2;ci<=nc;ci++){const L=ws.getColumn(ci).letter;let v=0;rows.forEach(r=>{const x=ci<nc?r.c[ci-2]:r.t;if(typeof x==="number")v+=x});tr.getCell(ci).value={formula:"SUM("+L+"3:"+L+last+")",result:v}}
+    for(let ci=off;ci<=nc;ci++){const L=ws.getColumn(ci).letter;let v=0;rows.forEach(r=>{const x=ci<nc?r.c[ci-off]:r.t;if(typeof x==="number")v+=x});tr.getCell(ci).value={formula:"SUM("+L+"3:"+L+last+")",result:v}}
     for(let ci=1;ci<=nc;ci++){const c=tr.getCell(ci);c.font={bold:true,size:12};c.border=B;c.fill=fill("FFFFD9A8");c.alignment={horizontal:ci===1?"right":"center",vertical:"middle"}}
     let lastRow=tr.number;
     if(dn){const nr=ws.addRow(["الملاحظات والمقاسات في شيت «الملاحظات»"]);ws.mergeCells(nr.number,1,nr.number,nc);nr.getCell(1).font={italic:true,size:10,color:{argb:"FF6B7280"}};nr.getCell(1).alignment={horizontal:"right"};lastRow=nr.number}

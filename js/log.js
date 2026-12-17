@@ -1,4 +1,4 @@
-const APP_VER="2026-12-17.1";
+const APP_VER="2026-12-17.2";
 const ERRQ=[];let errN=0,lastMsg="",lastAt=0,logBusy=false;
 function logErr(e,ctx){
   try{
