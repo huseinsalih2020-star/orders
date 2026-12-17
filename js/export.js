@@ -11,14 +11,14 @@ async function xlsxOf(ks,withRes){
   ks.forEach(k=>{
     const rows=[];let dn=false;const sz=k===0;
     CAT[k].forEach(it=>{
-      const sOf=e=>e[2]||it.sz||"";
+      const DEF="صنية",sOf=e=>e[2]||it.sz||DEF;
       const ents=BA.map(bi=>{const x=O[oid(S.date,k,bi)],e=x&&x.items[it.id];return e&&e[0]?e:null});
-      const rk=s=>s===""?100:(SZ.indexOf(s)<0?99:SZ.indexOf(s)),so=(a,b)=>rk(a)-rk(b)||a.localeCompare(b);
+      const rk=s=>s===DEF?-1:(SZ.indexOf(s)<0?99:SZ.indexOf(s)),so=(a,b)=>rk(a)-rk(b)||a.localeCompare(b);
       const gs=sz?[...new Set(ents.filter(Boolean).map(sOf))].sort(so):[null];
       gs.forEach(gz=>{let t=0;
         const c=BA.map((bi,j)=>{const e=ents[j];if(!e||(sz&&sOf(e)!==gz))return null;const q=num(e[0]);t+=q;
           const n=sz?(e[1]||""):[e[2],e[1]].filter(Boolean).join(" · ");
-          if(n){dn=true;const key=k+"|"+it.id+"|"+(gz||"")+"|"+n;let r=nm.get(key);if(!r){r={dept:D[k].n,item:ltr(it.n)+(sz&&gz?" ("+ltr(gz)+")":""),note:ltr(n),bs:[]};nm.set(key,r);notes.push(r)}r.bs.push(BR[bi]+" ("+fmt(q)+")")}
+          if(n){dn=true;const key=k+"|"+it.id+"|"+(gz||"")+"|"+n;let r=nm.get(key);if(!r){r={dept:D[k].n,item:ltr(it.n)+(sz&&gz&&gz!==DEF?" ("+ltr(gz)+")":""),note:ltr(n),bs:[]};nm.set(key,r);notes.push(r)}r.bs.push(BR[bi]+" ("+fmt(q)+")")}
           return /^\s*\d+(\.\d+)?\s*$/.test(e[0])?q:e[0]});
         if(t>0)rows.push({n:ltr(it.n),sz:gz?ltr(gz):"—",c,t,g:it.g||""})});
     });

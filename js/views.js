@@ -5,7 +5,7 @@ function vb(){
   let n=0,tot=0;rows.forEach(r=>{const q=num(r.e[0]);if(q>0){n++;tot+=q}});
   rows.sort((a,b)=>b.h.c-a.h.c);
   const vis=S.only?rows.filter(r=>num(r.e[0])>0):rows;
-  const row=r=>{const{it,h,e}=r,i=esc(it.id),z=e[2]||"";return `<div class="item"><span>${esc(it.n)}${sh?`<select data-i="${i}" data-f="s"><option value="">مقاس الصينية</option>${SZ.map(q=>`<option ${z===q?"selected":""}>${esc(q)}</option>`).join("")}${z&&!SZ.includes(z)?`<option selected>${esc(z)}</option>`:""}</select>`:""}${h.c?`<small class="hs">آخر: <button data-fill="${i}" data-v="${h.last}">${h.last}</button> · متوسط ${fmt(h.avg)}</small>`:""}<input class="nt" list="nl" placeholder="ملاحظة" data-i="${i}" data-f="n" value="${esc(e[1])}"></span><div class="qc"><button data-st="-1" data-i="${i}">−</button><input class="q" inputmode="decimal" placeholder="0" data-i="${i}" data-f="q" value="${esc(e[0])}"><button data-st="1" data-i="${i}">+</button></div></div>`};
+  const row=r=>{const{it,h,e}=r,i=esc(it.id),z=e[2]||"";return `<div class="item"><span>${esc(it.n)}${sh?`<select data-i="${i}" data-f="s"><option value="">صنية (تلقائي)</option>${SZ.map(q=>`<option ${z===q?"selected":""}>${esc(q)}</option>`).join("")}${z&&!SZ.includes(z)?`<option selected>${esc(z)}</option>`:""}</select>`:""}${h.c?`<small class="hs">آخر: <button data-fill="${i}" data-v="${h.last}">${h.last}</button> · متوسط ${fmt(h.avg)}</small>`:""}<input class="nt" list="nl" placeholder="ملاحظة" data-i="${i}" data-f="n" value="${esc(e[1])}"></span><div class="qc"><button data-st="-1" data-i="${i}">−</button><input class="q" inputmode="decimal" placeholder="0" data-i="${i}" data-f="q" value="${esc(e[0])}"><button data-st="1" data-i="${i}">+</button></div></div>`};
   let body;
   if(vis.length<=12)body=vis.map(row).join("");
   else{
@@ -70,7 +70,7 @@ function listenMeta(){
 function vm(){
   const k=S.dept,L=CAT[k],sh=k===0;
   return `<div class="card"><b>أصناف ${esc(D[k].n)}</b> <span class="mu">(${L.length} صنف)</span>
-  ${L.map((it,j)=>`<div class="item m"><input data-mn="${j}" value="${esc(it.n)}">${sh?`<select data-ms="${j}"><option value="">بدون مقاس</option>${SZ.map(z=>`<option ${it.sz===z?"selected":""}>${esc(z)}</option>`).join("")}</select>`:"<span></span>"}<span class="row"><button class="btn g" data-up="${j}">↑</button><button class="btn g" data-dn="${j}">↓</button><button class="btn g" data-del="${j}">🗑</button></span></div>`).join("")}
+  ${L.map((it,j)=>`<div class="item m"><input data-mn="${j}" value="${esc(it.n)}">${sh?`<select data-ms="${j}"><option value="">صنية (تلقائي)</option>${SZ.map(z=>`<option ${it.sz===z?"selected":""}>${esc(z)}</option>`).join("")}</select>`:"<span></span>"}<span class="row"><button class="btn g" data-up="${j}">↑</button><button class="btn g" data-dn="${j}">↓</button><button class="btn g" data-del="${j}">🗑</button></span></div>`).join("")}
   <div class="row" style="margin-top:10px"><input id="ni" placeholder="اسم صنف جديد" style="flex:1"><button class="btn" id="nadd">إضافة صنف</button></div></div>
   ${sh?`<div class="card"><b>مقاسات الصواني (الشرقي)</b><p class="mu">أنشئ المقاسات هنا، وبعدها اربط مقاسًا افتراضيًا بكل صنف أو اختره عند إدخال الطلب.</p>
   <div class="row" style="margin-bottom:8px">${SZ.map((z,j)=>`<span class="pill">${esc(z)} <button class="btn g" data-zdel="${j}" style="padding:0 8px;margin-inline-start:4px">×</button></span>`).join("")||"<span class='mu'>لا توجد مقاسات</span>"}</div>
